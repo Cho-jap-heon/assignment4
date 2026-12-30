@@ -1,42 +1,9 @@
-Problem 1 · Early Branch Resolution 
-wire bne_D = (instr_D[31:26] == 6'b000101);
-assign pc_src_D = branch_D &
-(bne_D ? ~(rd1_D == rd2_D)
-: (rd1_D == rd2_D));
-Convert the following instructions to hex machine code, and simulate using your pipelined MIPS datapath.
+# Computer Architecture Assignment 4: Pipelined MIPS
 
-To verify, the register addresses are: $t0 = 8, $t1 = 9, $t2 = 10
+A 5-stage pipelined MIPS CPU with early branch resolution and data forwarding.
 
-Verify that $t2 never reaches 0x99.
+## Problems
 
-Problem 2 · Data Forwarding 
-2008000A // addi $t0, $0, 10
-20090005 // addi $t1, $0, 5
-1509FFFD // bne $t0, $t1, -3 (10 ≠ 5, taken — jump back to 0x0)
-200A0099 // addi $t2, $0, 0x99 (CANARY — must never execute)
-Convert the following instructions to hex machine code, and simulate using your pipelined MIPS datapath.
-
-To verify, the register addresses are: $t0 = 8, $t1 = 9, $t2 = 10, $t3 = 11
-
-RegWrite = 쓸 거야?
-WriteReg = 어디에 쓸 거야?
-1. reg_write
-add $s0, $s1, $s2   // RegWrite = 1
-lw  $s0, 0($s1)     // RegWrite = 1
-sw  $s0, 0($s1)     // RegWrite = 0
-beq $s0, $s1, L     // RegWrite = 0
-레지스터에 안 쓰는 명령어는 forwarding할 필요가 없음
-2. write_reg_M != 5'd0 
-00000은 항상 0이니까 쓰려고 해도 바꿀 수 없다
-3. write_reg_M == rs_E
-메모리 단계에서 쓰는 reg, EX에서 쓰는 reg가 같
-
-MEM이 WB보다 앞선 명령어니까 이후로 WB 
-add $s0, $s1, $s2
-sub $s0, $s3, $s4
-and $t0, $s0, $s5
-s0를 add, sub 둘다 만드니까 mem을 우선해서 사용
-A는 rs_E B는 rt_E를 똑같이 
 ### Problem 1: Early Branch Resolution
 
 ```text
@@ -85,3 +52,10 @@ make wave
 
 See [ASSIGNMENT.md](ASSIGNMENT.md) for the instruction encoding and a Korean
 explanation of the pipeline behavior.
+
+## 공부 메모: 포워딩 조건
+
+- **`RegWrite`:** 레지스터에 쓰지 않는 명령어(`sw`, `beq`)는 포워딩할 필요가 없다.
+- **`write_reg_M != 0`:** `$zero`는 항상 0이라 값을 써도 바뀌지 않는다.
+- **`write_reg_M == rs_E`:** MEM 단계에서 쓸 레지스터와 EX 단계에서 읽는 레지스터가 같을 때 포워딩한다. `rt_E`도 같은 방식으로 확인한다.
+- **MEM이 WB보다 먼저:** 두 단계가 같은 레지스터에 쓰면 더 최근 명령어인 MEM의 값을 쓴다.
